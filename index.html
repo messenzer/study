@@ -533,7 +533,7 @@
       ['선사·고대', '고대 삼국의 형성과 전개 (1)'], ['선사·고대', '고대 삼국의 형성과 전개 (2)'], ['선사·고대', '신라의 삼국통일과 발전 (1)'],
       ['선사·고대', '신라의 삼국통일과 발전 (2)'], ['선사·고대', '신라하대의 혼란과 발해의 성장 (1)'], ['선사·고대', '신라하대의 혼란과 발해의 성장 (2)'],
       ['선사·고대', '고대 삼국과 남북국의 경제, 사회'], ['선사·고대', '고대 삼국과 남북국의 문화 (1)'], ['선사·고대', '고대 삼국과 남북국의 문화 (2)'],
-      ['고려', '고려의 건국과 정치 발전 (1)'], ['선사·고대' === '고려' ? '고려' : '고려', '고려의 건국과 정치 발전 (2)'], ['고려', '문벌 귀족 사회'], ['고려', '무신정권'],
+      ['고려', '고려의 건국과 정치 발전 (1)'], ['고려', '고려의 건국과 정치 발전 (2)'], ['고려', '문벌 귀족 사회'], ['고려', '무신정권'],
       ['고려', '공민왕의 개혁 정치와 고려 멸망'], ['고려', '고려의 경제 활동과 사회 활동'], ['고려', '고려의 학문과 사상'], ['고려', '고려의 문화 유산'],
       ['조선', '조선의 건국과 초기의 왕들'], ['조선', '조선 초기의 통치 체제의 정비'], ['조선', '사림의 대두와 붕당 정치의 형성'], ['조선', '조선 초기의 사회와 경제'],
       ['조선', '조선 초기의 문화 유산'], ['조선', '임진왜란과 호란의 발발 (1)'], ['조선', '임진왜란과 호란의 발발 (2)'], ['조선', '조선 후기 대외관계와 수취 체제의 변화'],
@@ -840,7 +840,7 @@
       const key = `${lang}::${text}`;
       if (ttsPcmCache.has(key)) return ttsPcmCache.get(key);
       if (ttsInFlight.has(key)) return ttsInFlight.get(key);
-      const apiKey = (state.settings.apiKey || '').trim();
+      const apiKey = (state.settings.apiKey || readBackupApiKey() || '').trim();
       if (!apiKey) return null;
       const voiceName = lang === 'ja' ? 'Aoede' : 'Puck';
       const p = (async () => {
@@ -863,7 +863,7 @@
     }
 
     function prefetchTts(text, lang) {
-      if (text && state.settings.ttsMode === 'ai' && state.settings.apiKey) fetchAiTtsPcm(text, lang);
+      if (text && state.settings.ttsMode === 'ai' && (state.settings.apiKey || readBackupApiKey())) fetchAiTtsPcm(text, lang);
     }
 
     async function playPcmViaWebAudio(base64Pcm, rate, mySeq, onFinished) {
@@ -895,10 +895,12 @@
     async function speakText(text, lang = 'en', onEnd = null, isDiagnostic = false) {
       const cleanText = sanitizeSpeechText(text, lang);
       if (!cleanText) { if (onEnd) onEnd(); return; }
+      const hadSpeaking = ('speechSynthesis' in window) && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
       stopAllSpeech();
       const mySeq = speakSequenceId;
       const rate = state.settings.speechRate || 1.15;
       const bcp = lang === 'ja' ? 'ja-JP' : (lang === 'ko' ? 'ko-KR' : 'en-US');
+      const hasApiKey = !!(state.settings.apiKey || readBackupApiKey());
       let finished = false;
       const finish = () => { if (finished) return; finished = true; if (mySeq === speakSequenceId) { setSpeakingUi(false); if (onEnd) onEnd(); } };
 
@@ -915,35 +917,43 @@
           finish(); return;
         }
         setSpeakingUi(true);
-        const utt = new SpeechSynthesisUtterance(cleanText);
-        window._activeUtt = utt;
-        utt.lang = bcp; utt.rate = Math.min(2.0, Math.max(0.5, rate)); utt.volume = 1.0;
-        const voice = pickBestBrowserVoice(bcp);
-        if (voice) utt.voice = voice;
-        let started = false;
-        const guardTimer = setTimeout(async () => {
-          if (!started && !finished && mySeq === speakSequenceId) {
-            try { window.speechSynthesis.cancel(); } catch (e) {}
-            if (state.settings.apiKey) {
-              const ok = await playViaAi();
-              if (!ok) { if (isDiagnostic) showToast('아이폰 무음 스위치와 미디어 음량을 확인해 주세요.'); finish(); }
-            } else {
-              showToast('아이폰 사파리가 음성을 막았어요. 🔊 버튼이나 ✨ AI고음질을 눌러 보세요.');
-              finish();
+        const startSpeak = () => {
+          if (mySeq !== speakSequenceId || finished) return;
+          const utt = new SpeechSynthesisUtterance(cleanText);
+          window._activeUtt = utt;
+          utt.lang = bcp; utt.rate = Math.min(2.0, Math.max(0.5, rate)); utt.volume = 1.0;
+          const voice = pickBestBrowserVoice(bcp);
+          if (voice) utt.voice = voice;
+          let started = false;
+          const guardTimer = setTimeout(async () => {
+            if (!started && !finished && mySeq === speakSequenceId) {
+              try { window.speechSynthesis.cancel(); } catch (e) {}
+              if (hasApiKey) {
+                const ok = await playViaAi();
+                if (!ok) { if (isDiagnostic) showToast('무음 스위치와 미디어 음량을 확인해 주세요.'); finish(); }
+              } else {
+                showToast('자동 음성이 차단됐어요. 🔊 버튼이나 ✨ AI고음질을 눌러 보세요.');
+                finish();
+              }
             }
-          }
-        }, 1600);
-        utt.onstart = () => { started = true; clearTimeout(guardTimer); };
-        utt.onend = () => { clearTimeout(guardTimer); window._activeUtt = null; finish(); };
-        utt.onerror = async () => {
-          clearTimeout(guardTimer); window._activeUtt = null;
-          if (!finished && mySeq === speakSequenceId && state.settings.apiKey) { const ok = await playViaAi(); if (ok) return; }
-          finish();
+          }, 1500);
+          utt.onstart = () => { started = true; clearTimeout(guardTimer); };
+          utt.onend = () => { clearTimeout(guardTimer); window._activeUtt = null; finish(); };
+          utt.onerror = async () => {
+            clearTimeout(guardTimer); window._activeUtt = null;
+            if (!finished && mySeq === speakSequenceId && hasApiKey) { const ok = await playViaAi(); if (ok) return; }
+            finish();
+          };
+          try {
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            window.speechSynthesis.speak(utt);
+          } catch (e) { clearTimeout(guardTimer); finish(); }
         };
-        try { window.speechSynthesis.speak(utt); if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) { clearTimeout(guardTimer); finish(); }
+        if (hadSpeaking) setTimeout(startSpeak, 110);
+        else startSpeak();
       };
 
-      const wantAi = (state.settings.ttsMode === 'ai' || (IS_IOS && !!state.settings.apiKey)) && !!state.settings.apiKey;
+      const wantAi = (state.settings.ttsMode === 'ai' || (IS_IOS && hasApiKey)) && hasApiKey;
       if (wantAi) {
         const ok = await playViaAi();
         if (ok || mySeq !== speakSequenceId) return;
@@ -1249,7 +1259,8 @@
     async function sendAiChatMessage(rawText, fromVoice = false) {
       const text = (rawText !== undefined ? rawText : document.getElementById('ai-chat-input').value).trim();
       if (!text || chatSending) return;
-      unlockMobileAudio(); stopAllSpeech(); stopAiChatMic();
+      unlockMobileAudio();
+      if (isListening) stopAiChatMic();
       document.getElementById('ai-chat-input').value = '';
       chatHistory[chatLang].push({ role: 'user', text }); renderChatMessages();
       chatSending = true;
@@ -1279,7 +1290,11 @@
         aiMsg.quickReplies.forEach(q => prefetchTts(q, chatLang));
         statusEl.textContent = '';
         const autoLoop = document.getElementById('chk-auto-loop')?.checked;
-        speakText(aiMsg.reply, chatLang, () => { if (fromVoice && autoLoop && currentView === 'jp' && !chatSending) setTimeout(() => { if (!isListening && !chatSending) startAiChatMic(); }, 350); });
+        setTimeout(() => {
+          speakText(aiMsg.reply, chatLang, () => {
+            if (fromVoice && autoLoop && currentView === 'jp' && !chatSending) setTimeout(() => { if (!isListening && !chatSending) startAiChatMic(); }, 400);
+          });
+        }, 60);
       } catch (e) { statusEl.textContent = ''; showToast(e.message === 'NO_API_KEY' ? 'API 키를 먼저 입력해 주세요.' : '응답을 가져오지 못했습니다.'); }
       finally { chatSending = false; }
     }
