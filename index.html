@@ -201,10 +201,15 @@
     <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3">
       <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <!-- 모바일 프로필 전환 버튼 -->
-          <button id="btn-mobile-prof" class="md:hidden px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0 flex items-center gap-1">
-            <span>🎒</span><span>초5</span>
-          </button>
+          <!-- 모바일 프로필 전환 스위치 (초5 / 유치원 한눈에 전환) -->
+          <div class="md:hidden inline-flex p-0.5 bg-slate-100 rounded-xl shrink-0">
+            <button id="btn-mobile-prof-elem" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1">
+              <span>🎒</span><span>초5</span>
+            </button>
+            <button id="btn-mobile-prof-kinder" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1">
+              <span>🐥</span><span>유치원</span>
+            </button>
+          </div>
           <div class="min-w-0">
             <h2 id="page-title" class="font-display text-base sm:text-xl text-slate-900 truncate">오늘의 학습 허브</h2>
             <p id="page-subtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">차분하게 집중하는 초5 스터디 대시보드</p>
@@ -223,8 +228,8 @@
         </div>
       </div>
 
-      <!-- 모바일 가로 탭 내비게이션 -->
-      <div id="mobile-nav" class="md:hidden flex gap-1.5 overflow-x-auto pt-2.5 pb-0.5 custom-scroll"></div>
+      <!-- 모바일 탭 내비게이션 (잘림 없이 전체 표시) -->
+      <div id="mobile-nav" class="md:hidden flex flex-wrap gap-1.5 pt-2.5 pb-0.5"></div>
     </header>
 
     <!-- 메인 컨텐츠 -->
@@ -368,23 +373,23 @@
       </section>
 
       <!-- ==================== [유치원] 1. 👑 위인 수수께끼 놀이 & 자유 수다 ==================== -->
-      <section id="view-kinder-quiz" class="view-section hidden space-y-4">
+      <section id="view-kinder-quiz" class="view-section hidden space-y-3 sm:space-y-4">
         <!-- 상단 컬러풀 배너 -->
-        <div class="rounded-3xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 text-white p-5 sm:p-6 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-4">
-            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-3xl bg-white/25 flex items-center justify-center text-3xl sm:text-4xl animate-float shrink-0">👑</div>
+        <div class="rounded-3xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-pink-500 text-white p-4 sm:p-6 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div class="flex items-center gap-3 sm:gap-4">
+            <div class="w-11 h-11 sm:w-16 sm:h-16 rounded-2xl sm:rounded-3xl bg-white/25 flex items-center justify-center text-2xl sm:text-4xl animate-float shrink-0">👑</div>
             <div>
-              <h3 class="font-display text-2xl sm:text-3xl">위인 수수께끼 놀이 &amp; 수다</h3>
+              <h3 class="font-display text-xl sm:text-3xl">위인 수수께끼 놀이 &amp; 수다</h3>
               <p class="text-xs sm:text-sm font-bold text-purple-50 mt-0.5" id="kq-progress-label">만난 위인 0 / 100명 · AI 새 문제</p>
             </div>
           </div>
 
           <!-- 모드 전환 버튼 -->
-          <div class="inline-flex p-1 bg-black/20 rounded-2xl self-start sm:self-center shrink-0">
-            <button id="btn-kq-mode-quiz" class="px-4 py-2 rounded-xl text-xs font-black transition bg-white text-purple-700 shadow-sm">
+          <div class="grid grid-cols-2 sm:inline-flex p-1 bg-black/20 rounded-2xl w-full sm:w-auto shrink-0">
+            <button id="btn-kq-mode-quiz" class="px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition bg-white text-purple-700 shadow-sm text-center">
               👑 위인 수수께끼
             </button>
-            <button id="btn-kq-mode-chat" class="px-4 py-2 rounded-xl text-xs font-black transition text-white">
+            <button id="btn-kq-mode-chat" class="px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition text-white text-center">
               🧸 자유 수다
             </button>
           </div>
@@ -393,19 +398,19 @@
         <!-- [패널 A] 대화형 6세 위인 수수께끼 -->
         <div id="kq-quiz-panel" class="kinder-card bg-white overflow-hidden flex flex-col">
           <!-- 상단 상태 & 도구 바 -->
-          <div class="px-4 sm:px-5 py-3 bg-purple-50/80 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-purple-50/80 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
             <span id="kq-hint-step" class="text-xs sm:text-sm font-extrabold text-purple-700">🧸 힌트 1 / 3 · 이야기+노래 수수께끼</span>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button id="btn-kq-speak" class="kinder-btn-3d px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-extrabold">🔊 다시 듣기</button>
-              <button id="btn-kq-next-hint" class="kinder-btn-3d px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-extrabold">💡 힌트 더 줘</button>
-              <button id="btn-kq-next-fig" class="kinder-btn-3d px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold">🎲 다음 위인</button>
+              <button id="btn-kq-speak" class="kinder-btn-3d px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-extrabold">🔊 다시 듣기</button>
+              <button id="btn-kq-next-hint" class="kinder-btn-3d px-2.5 sm:px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-600 text-white text-xs font-extrabold">💡 힌트 더 줘</button>
+              <button id="btn-kq-next-fig" class="kinder-btn-3d px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold">🎲 다음 위인</button>
               <button id="btn-kq-handsfree" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">🟢 자동 대화: ON</button>
               <button id="btn-kq-reset-used" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold">처음부터</button>
             </div>
           </div>
 
           <!-- 대화형 퀴즈 채팅 로그 -->
-          <div id="kq-quiz-messages" class="h-[46vh] sm:h-[50vh] overflow-y-auto p-4 sm:p-5 space-y-3 bg-gradient-to-b from-purple-50/30 to-amber-50/30 custom-scroll"></div>
+          <div id="kq-quiz-messages" class="h-[36vh] sm:h-[50vh] overflow-y-auto p-3.5 sm:p-5 space-y-3 bg-gradient-to-b from-purple-50/30 to-amber-50/30 custom-scroll"></div>
 
           <!-- 빠른 말하기 버튼 (6세 아이용) -->
           <div class="px-4 py-2 bg-white border-t border-purple-100 flex gap-2 overflow-x-auto custom-scroll">
@@ -1657,9 +1662,12 @@
       btnElem.className = `py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${!isKinder ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white/60'}`;
       btnKinder.className = `py-2 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${isKinder ? 'bg-gradient-to-r from-amber-400 to-pink-500 text-white shadow-sm' : 'text-slate-600 hover:bg-white/60'}`;
 
-      const mobBtn = document.getElementById('btn-mobile-prof');
-      mobBtn.innerHTML = isKinder ? '<span>🐥</span><span>유치원</span>' : '<span>🎒</span><span>초5</span>';
-      mobBtn.className = `md:hidden px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1 ${isKinder ? 'bg-gradient-to-r from-amber-400 to-pink-500 text-white' : 'bg-slate-900 text-white'}`;
+      const mobElem = document.getElementById('btn-mobile-prof-elem');
+      const mobKinder = document.getElementById('btn-mobile-prof-kinder');
+      if (mobElem && mobKinder) {
+        mobElem.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${!isKinder ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600'}`;
+        mobKinder.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${isKinder ? 'bg-gradient-to-r from-amber-400 to-pink-500 text-white shadow-sm' : 'text-slate-600'}`;
+      }
 
       document.getElementById('sidebar-child-name').textContent = isKinder ? state.settings.kinderName : state.settings.elemName;
       document.getElementById('sidebar-rank-label').textContent = isKinder ? '6세 신나는 놀이방' : '초5 집중 학습 모드';
@@ -2704,7 +2712,8 @@ Rules:
       // 프로필 전환
       document.getElementById('btn-prof-elem').addEventListener('click', () => switchProfile('elem'));
       document.getElementById('btn-prof-kinder').addEventListener('click', () => switchProfile('kinder'));
-      document.getElementById('btn-mobile-prof').addEventListener('click', () => switchProfile(state.profile === 'elem' ? 'kinder' : 'elem'));
+      document.getElementById('btn-mobile-prof-elem').addEventListener('click', () => switchProfile('elem'));
+      document.getElementById('btn-mobile-prof-kinder').addEventListener('click', () => switchProfile('kinder'));
 
       // TTS 모드 토글
       document.getElementById('btn-tts-mode').addEventListener('click', () => {
