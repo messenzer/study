@@ -221,6 +221,10 @@
           <button id="btn-tts-mode" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold transition">
             ⚡ 빠른음성
           </button>
+          <!-- TTS 진단 로그 토글 -->
+          <button id="btn-toggle-debug" class="px-2 sm:px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 text-[11px] font-bold transition" title="TTS 실시간 진단 로그">
+            🩺 로그
+          </button>
           <!-- 모바일 관리 버튼 -->
           <button id="btn-mobile-admin" class="md:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm" aria-label="부모님 관리">
             ⚙️
@@ -516,20 +520,34 @@
         </div>
       </div>
 
-      <!-- 모바일/PC 소리 진단 테스트 -->
-      <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-slate-700">🔊 모바일 · PC 소리 진단 테스트</span>
-          <button id="btn-sound-test" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">소리 테스트</button>
+      <!-- 모바일 소리 진단 & 기록 초기화 -->
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-sound-test" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">🔊 소리 진단 테스트</button>
+          <button id="btn-reset-progress" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">🗑️ 학습 기록 초기화 (API 키 유지)</button>
         </div>
-        <p id="sound-test-result" class="text-[11px] text-slate-500">버튼을 누르면 띵동 알림음과 한국어/영어 음성이 재생됩니다. (아이폰은 측면 무음 스위치를 꺼주세요!)</p>
+        <p id="sound-test-result" class="text-[11px] font-semibold text-slate-500 min-h-[1rem]"></p>
       </div>
+    </div>
+  </div>
 
-      <!-- 학습 기록 초기화 (API 키는 유지) -->
-      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-        <span class="text-xs text-slate-500">학습 기록만 초기화 (API 키 유지)</span>
-        <button id="btn-reset-progress" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">기록 초기화</button>
+  <!-- ==================== TTS 실시간 진단 로그 패널 ==================== -->
+  <div id="tts-debug-drawer" class="hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 text-slate-100 border-t border-slate-700 shadow-2xl">
+    <div class="max-w-5xl mx-auto p-3 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-emerald-400">🩺 TTS 실시간 진단 로그</span>
+          <span id="tts-debug-env" class="text-[10px] text-slate-400"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-debug-test-browser" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">⚡ 브라우저 테스트</button>
+          <button id="btn-debug-test-ai" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold">✨ AI음성 테스트</button>
+          <button id="btn-debug-copy" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold">📋 로그 복사</button>
+          <button id="btn-debug-clear" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">지우기</button>
+          <button id="btn-debug-close" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold">✕</button>
+        </div>
       </div>
+      <pre id="tts-debug-log" class="h-44 sm:h-52 overflow-y-auto bg-black/60 border border-slate-800 rounded-xl p-2.5 text-[11px] leading-relaxed font-mono text-emerald-200 whitespace-pre-wrap break-all custom-scroll"></pre>
     </div>
   </div>
 
@@ -998,6 +1016,28 @@
     let ttsOnEndCallback = null;
     let hasUserGesture = false;
     let pendingAutoStartAction = null;
+    const ttsDebugLines = [];
+
+    function ttsLog(tag, msg) {
+      const now = new Date();
+      const ts = [now.getHours(), now.getMinutes(), now.getSeconds()]
+        .map(n => String(n).padStart(2, '0')).join(':') + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const line = `[${ts}] [${tag}] ${msg}`;
+      ttsDebugLines.push(line);
+      if (ttsDebugLines.length > 100) ttsDebugLines.shift();
+      try { console.log(line); } catch (e) {}
+      const el = document.getElementById('tts-debug-log');
+      if (el) {
+        el.textContent = ttsDebugLines.join('\n');
+        el.scrollTop = el.scrollHeight;
+      }
+      const envEl = document.getElementById('tts-debug-env');
+      if (envEl) {
+        const ctxState = audioCtx ? audioCtx.state : 'none';
+        const vCount = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []).length : -1;
+        envEl.textContent = `mode=${state.settings.ttsMode} | ctx=${ctxState} | voices=${vCount} | gesture=${hasUserGesture}`;
+      }
+    }
 
     function getAudioCtx() {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -1010,6 +1050,7 @@
     }
 
     function unlockMobileAudio() {
+      const first = !hasUserGesture;
       hasUserGesture = true;
       try {
         const ctx = getAudioCtx();
@@ -1019,8 +1060,11 @@
           src.buffer = buf;
           src.connect(ctx.destination);
           src.start(0);
+          if (first) ttsLog('AUDIO', `오디오 잠금 해제 시도 (ctx.state=${ctx.state})`);
         }
-      } catch (e) {}
+      } catch (e) {
+        if (first) ttsLog('AUDIO', `오디오 잠금 해제 오류: ${e?.message || e}`);
+      }
       if (pendingAutoStartAction) {
         const fn = pendingAutoStartAction;
         pendingAutoStartAction = null;
@@ -1115,8 +1159,10 @@
 
     // Gemini AI TTS (빠른 타임아웃 + 경쾌한 낭독 + 캐시)
     async function requestGeminiTtsOnce(promptText, voiceName, apiKey, timeoutMs = 7000) {
+      const t0 = Date.now();
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      ttsLog('AI-TTS', `요청 시작 voice=${voiceName}, len=${promptText.length}, timeout=${timeoutMs}ms`);
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
@@ -1132,8 +1178,12 @@
           })
         });
         clearTimeout(timer);
+        const elapsed = Date.now() - t0;
         if (!res.ok) {
+          let errSnippet = '';
+          try { errSnippet = (await res.text()).slice(0, 180).replace(/\s+/g, ' '); } catch (e) {}
           lastAiTtsError = `HTTP_${res.status}`;
+          ttsLog('AI-TTS', `실패 HTTP ${res.status} (${elapsed}ms): ${errSnippet}`);
           return null;
         }
         const json = await res.json();
@@ -1141,7 +1191,10 @@
         const audioPart = parts.find(p => p?.inlineData?.data);
         const b64 = audioPart?.inlineData?.data;
         if (!b64) {
+          const finishReason = json?.candidates?.[0]?.finishReason || 'unknown';
+          const textPart = parts.find(p => p?.text)?.text || '';
           lastAiTtsError = 'EMPTY_AUDIO';
+          ttsLog('AI-TTS', `오디오 비어있음 (${elapsed}ms) finishReason=${finishReason}, text="${textPart.slice(0, 80)}"`);
           return null;
         }
         const mimeType = audioPart?.inlineData?.mimeType || '';
@@ -1151,10 +1204,13 @@
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         lastAiTtsError = '';
+        ttsLog('AI-TTS', `수신 성공 (${elapsed}ms) mime=${mimeType || 'none'}, bytes=${bytes.length}, rate=${sampleRate}`);
         return { bytes, sampleRate };
       } catch (e) {
         clearTimeout(timer);
+        const elapsed = Date.now() - t0;
         lastAiTtsError = e?.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK_ERR';
+        ttsLog('AI-TTS', `예외 발생 (${elapsed}ms) ${lastAiTtsError}: ${e?.message || e}`);
         return null;
       }
     }
@@ -1163,11 +1219,13 @@
       const apiKey = (state.settings.apiKey || readBackupApiKey() || '').trim();
       if (!apiKey) {
         lastAiTtsError = 'NO_API_KEY';
+        ttsLog('AI-TTS', 'API 키 없음 -> AI TTS 건너뜀');
         return null;
       }
       const cacheKey = `${lang}|${text}`;
       if (aiTtsCache.has(cacheKey)) {
         lastAiTtsError = '';
+        ttsLog('AI-TTS', `캐시 히트 (${lang}) "${text.slice(0, 24)}"`);
         return aiTtsCache.get(cacheKey);
       }
 
@@ -1179,6 +1237,7 @@
       let result = await requestGeminiTtsOnce(cuedText, voiceName, apiKey, 7000);
       // 오디오가 비어 반환된 경우에만 원문으로 1회 빠르게 재시도
       if (!result && lastAiTtsError === 'EMPTY_AUDIO') {
+        ttsLog('AI-TTS', 'EMPTY_AUDIO -> 원문으로 1회 재시도');
         result = await requestGeminiTtsOnce(text, voiceName, apiKey, 5000);
       }
       if (result) {
@@ -1219,24 +1278,27 @@
       if (token !== ttsQueueToken) return false;
       const wavBlob = pcm16ToWavBlob(pcmBytes, sampleRate);
       const url = URL.createObjectURL(wavBlob);
+      ttsLog('PLAY-WAV', `HTML <audio> 재생 시도 bytes=${pcmBytes.byteLength}, rate=${sampleRate}`);
       return new Promise((resolve) => {
         const audio = new Audio(url);
         audio.playbackRate = 1.06;
         currentHtmlAudio = audio;
         let done = false;
-        const finish = (ok) => {
+        const finish = (ok, reason) => {
           if (done) return;
           done = true;
           clearTimeout(watchdog);
           if (currentHtmlAudio === audio) currentHtmlAudio = null;
           URL.revokeObjectURL(url);
+          ttsLog('PLAY-WAV', `종료 ok=${ok}, reason=${reason}`);
           resolve(ok);
         };
         const estMs = Math.max(5000, Math.ceil((pcmBytes.byteLength / (sampleRate * 2)) * 1000) + 2500);
-        const watchdog = setTimeout(() => finish(true), estMs);
-        audio.onended = () => finish(true);
-        audio.onerror = () => finish(false);
-        audio.play().catch(() => finish(false));
+        const watchdog = setTimeout(() => finish(true, 'watchdog'), estMs);
+        audio.onplaying = () => ttsLog('PLAY-WAV', 'onplaying 정상 시작됨');
+        audio.onended = () => finish(true, 'onended');
+        audio.onerror = () => finish(false, `onerror(code=${audio.error?.code || 'unknown'})`);
+        audio.play().catch((err) => finish(false, `play_rejected(${err?.name || err})`));
       });
     }
 
@@ -1245,10 +1307,12 @@
       const { bytes: pcmBytes, sampleRate } = pcmData;
       const ctx = getAudioCtx();
       if (ctx && ctx.state === 'suspended') {
-        try { await ctx.resume(); } catch (e) {}
+        ttsLog('PLAY-WA', 'AudioContext suspended -> resume() 시도');
+        try { await ctx.resume(); } catch (e) { ttsLog('PLAY-WA', `resume 실패: ${e?.message || e}`); }
       }
       // AudioContext가 잠겨 있으면 WAV <audio> 경로로 폴백
       if (!ctx || ctx.state !== 'running') {
+        ttsLog('PLAY-WA', `ctx 사용 불가(state=${ctx ? ctx.state : 'null'}) -> WAV <audio> 폴백`);
         return await playPcmViaHtmlAudio(pcmBytes, sampleRate, token);
       }
       if (token !== ttsQueueToken) return false;
@@ -1258,6 +1322,7 @@
       for (let i = 0; i < samples.length; i++) float32[i] = samples[i] / 32768;
       const audioBuf = ctx.createBuffer(1, float32.length, sampleRate);
       audioBuf.getChannelData(0).set(float32);
+      ttsLog('PLAY-WA', `WebAudio 재생 시작 duration=${audioBuf.duration.toFixed(2)}s, ctx=${ctx.state}`);
 
       return new Promise((resolve) => {
         if (token !== ttsQueueToken) return resolve(false);
@@ -1267,21 +1332,34 @@
         src.connect(ctx.destination);
         currentAudioSource = src;
         let done = false;
-        const finish = () => {
+        const finish = (reason) => {
           if (done) return;
           done = true;
           if (currentAudioSource === src) currentAudioSource = null;
+          ttsLog('PLAY-WA', `종료 reason=${reason}`);
           resolve(true);
         };
-        const watchdog = setTimeout(finish, Math.max(4000, Math.ceil((audioBuf.duration / 1.06) * 1000) + 1800));
-        src.onended = () => { clearTimeout(watchdog); finish(); };
+        const watchdog = setTimeout(() => finish('watchdog'), Math.max(4000, Math.ceil((audioBuf.duration / 1.06) * 1000) + 1800));
+        src.onended = () => { clearTimeout(watchdog); finish('onended'); };
         src.start(0);
       });
     }
 
     function speakSentenceBrowser(sentence, langCode, token) {
       return new Promise((resolve) => {
-        if (!('speechSynthesis' in window) || token !== ttsQueueToken) return resolve();
+        if (!('speechSynthesis' in window)) {
+          ttsLog('BROWSER-TTS', 'speechSynthesis 미지원 브라우저');
+          return resolve();
+        }
+        if (token !== ttsQueueToken) return resolve();
+
+        try {
+          if (window.speechSynthesis.paused) {
+            ttsLog('BROWSER-TTS', 'paused 상태 감지 -> resume() 호출');
+            window.speechSynthesis.resume();
+          }
+        } catch (e) {}
+
         const u = new SpeechSynthesisUtterance(sentence);
         u.lang = langCode;
         u.rate = langCode === 'ko-KR' ? 1.04 : 0.98;
@@ -1289,23 +1367,32 @@
         const v = pickBestVoice(langCode);
         if (v) u.voice = v;
 
+        const allVoices = (window.speechSynthesis.getVoices() || []).length;
+        ttsLog('BROWSER-TTS', `호출 lang=${langCode}, voice=${v ? `${v.name}(${v.lang})` : 'default'}, voices=${allVoices}, text="${sentence.slice(0, 26)}"`);
+
+        let started = false;
         let finished = false;
-        const done = () => {
+        const done = (reason) => {
           if (finished) return;
           finished = true;
           clearTimeout(watchdog);
+          ttsLog('BROWSER-TTS', `종료 reason=${reason}, started=${started}`);
           resolve();
         };
-        u.onend = done;
-        u.onerror = done;
+        u.onstart = () => {
+          started = true;
+          ttsLog('BROWSER-TTS', 'onstart 발화 시작됨');
+        };
+        u.onend = () => done('onend');
+        u.onerror = (ev) => done(`onerror(${ev?.error || 'unknown'})`);
         // onend 누락 대비 워치독 타이머
         const estMs = Math.max(3500, sentence.length * 160 + 2500);
-        const watchdog = setTimeout(done, estMs);
+        const watchdog = setTimeout(() => done(`watchdog_${estMs}ms`), estMs);
 
         try {
           window.speechSynthesis.speak(u);
         } catch (e) {
-          done();
+          done(`exception(${e?.message || e})`);
         }
       });
     }
@@ -1313,6 +1400,7 @@
     async function speakText(rawText, lang = 'ko', onFinished = null) {
       const cleaned = cleanTextForSpeech(rawText, lang);
       if (!cleaned) {
+        ttsLog('SPEAK', '정제 후 텍스트 비어있음 -> 건너뜀');
         if (onFinished) onFinished();
         return;
       }
@@ -1327,15 +1415,20 @@
       ttsOnEndCallback = onFinished;
 
       const langCode = lang === 'en' ? 'en-US' : (lang === 'ja' ? 'ja-JP' : 'ko-KR');
+      const sentences = splitIntoSentences(cleaned);
+      const hasKey = !!(state.settings.apiKey || readBackupApiKey());
+      const useAi = state.settings.ttsMode === 'ai' && hasKey;
+
+      ttsLog('SPEAK', `시작 token=${myToken}, mode=${state.settings.ttsMode}(useAi=${useAi}, hasKey=${hasKey}), lang=${langCode}, sentences=${sentences.length}, gesture=${hasUserGesture}, wasSpeaking=${wasSpeaking}`);
 
       // cancel 직후 speak 씹힘 방지용 110ms 대기
       if (wasSpeaking) {
         await new Promise(r => setTimeout(r, 110));
       }
-      if (myToken !== ttsQueueToken) return;
-
-      const sentences = splitIntoSentences(cleaned);
-      const useAi = state.settings.ttsMode === 'ai' && !!(state.settings.apiKey || readBackupApiKey());
+      if (myToken !== ttsQueueToken) {
+        ttsLog('SPEAK', `token=${myToken} 취소됨(대기 중 새 요청)`);
+        return;
+      }
 
       if (useAi) {
         // 문장 단위 선재생 + 다음 문장 병렬 프리페치 파이프라인
@@ -1352,10 +1445,13 @@
             if (pcm && myToken === ttsQueueToken) {
               played = await playPcmViaWebAudio(pcm, myToken);
             }
-          } catch (e) {}
+          } catch (e) {
+            ttsLog('SPEAK', `AI 재생 예외: ${e?.message || e}`);
+          }
 
           // 해당 문장의 AI 음성이 실패하면 지연 없이 바로 브라우저 음성으로 이어서 재생
           if (!played && myToken === ttsQueueToken) {
+            ttsLog('SPEAK', `문장 ${i + 1} AI 재생 실패(${lastAiTtsError || 'play_failed'}) -> 브라우저 TTS 폴백`);
             await speakSentenceBrowser(sentences[i], langCode, myToken);
           }
         }
@@ -1368,6 +1464,7 @@
 
       if (myToken === ttsQueueToken) {
         isTtsPlaying = false;
+        ttsLog('SPEAK', `완료 token=${myToken}`);
         const cb = ttsOnEndCallback;
         ttsOnEndCallback = null;
         if (cb) cb();
@@ -2862,7 +2959,45 @@ Rules:
         state.settings.ttsMode = state.settings.ttsMode === 'ai' ? 'browser' : 'ai';
         saveState();
         applyThemeAndProfileUI();
+        ttsLog('UI', `TTS 모드 변경 -> ${state.settings.ttsMode}`);
         showToast(state.settings.ttsMode === 'ai' ? '✨ AI 고음질 음성으로 전환했습니다.' : '⚡ 빠른 브라우저 음성으로 전환했습니다.');
+      });
+
+      // TTS 진단 로그 패널 제어
+      const debugDrawer = document.getElementById('tts-debug-drawer');
+      document.getElementById('btn-toggle-debug').addEventListener('click', () => {
+        debugDrawer.classList.toggle('hidden');
+        if (!debugDrawer.classList.contains('hidden')) {
+          ttsLog('DEBUG', `로그창 열림 UA=${navigator.userAgent.slice(0, 75)}`);
+        }
+      });
+      document.getElementById('btn-debug-close').addEventListener('click', () => debugDrawer.classList.add('hidden'));
+      document.getElementById('btn-debug-clear').addEventListener('click', () => {
+        ttsDebugLines.length = 0;
+        document.getElementById('tts-debug-log').textContent = '';
+        ttsLog('DEBUG', '로그 초기화됨');
+      });
+      document.getElementById('btn-debug-copy').addEventListener('click', () => {
+        copyTextFallback(ttsDebugLines.join('\n') || '(로그 없음)');
+        showToast('📋 TTS 진단 로그가 복사되었습니다!');
+      });
+      document.getElementById('btn-debug-test-browser').addEventListener('click', () => {
+        unlockMobileAudio();
+        const prev = state.settings.ttsMode;
+        state.settings.ttsMode = 'browser';
+        ttsLog('TEST', '=== 브라우저 음성 단독 테스트 시작 ===');
+        speakText('안녕하세요! 브라우저 빠른 음성 테스트입니다.', 'ko', () => {
+          state.settings.ttsMode = prev;
+        });
+      });
+      document.getElementById('btn-debug-test-ai').addEventListener('click', () => {
+        unlockMobileAudio();
+        const prev = state.settings.ttsMode;
+        state.settings.ttsMode = 'ai';
+        ttsLog('TEST', '=== AI 고음질 음성 단독 테스트 시작 ===');
+        speakText('안녕하세요! 에이아이 고음질 음성 테스트입니다.', 'ko', () => {
+          state.settings.ttsMode = prev;
+        });
       });
 
       // 부모님 관리 모달
